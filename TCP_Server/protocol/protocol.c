@@ -103,7 +103,6 @@ void handle_protocol_with_session(int sockfd, User users[], int user_count,
             }
             else if (strcmp(cmd, "BYE") == 0)
             {
-                // ✅ FIX: Pass all required parameters to processBYE
                 int code = processBYE(&logged_in, sockfd, sessions, max_sessions, session_mutex);
 
                 if (code == 130)
@@ -133,15 +132,4 @@ void handle_protocol_with_session(int sockfd, User users[], int user_count,
     }
 
     printf("[Client %d] Disconnected.\n", sockfd);
-}
-
-/**
- * @brief Legacy function for backward compatibility
- */
-void handle_protocol(int sockfd)
-{
-    // This function is deprecated but kept for compatibility
-    // Use handle_protocol_with_session instead
-    (void)sockfd; // Suppress unused parameter warning
-    printf("Warning: handle_protocol() is deprecated. Use handle_protocol_with_session()\n");
 }

@@ -16,17 +16,16 @@
 #define BACKLOG 20
 #define MAX_SESSIONS 100
 
-// Global session management
 Session sessions[MAX_SESSIONS];
 pthread_mutex_t session_mutex = PTHREAD_MUTEX_INITIALIZER;
 int session_count = 0;
 
-// Global user data
 User users[MAX_USERS];
 int user_count = 0;
 
 /**
  * @brief Find session index by socket descriptor
+ * @return Session index if found, -1 otherwise
  */
 int find_session_by_sockfd(int sockfd)
 {
@@ -61,6 +60,11 @@ int find_logged_username(const char *username, int exclude_sockfd)
 
 /**
  * @brief Add a new session
+ * @return Session index if added successfully, -1 if full
+ * - description
+ *   This function attempts to add a new session for a client connection.
+ *  It searches for an inactive session slot, initializes it with the
+ *  client's socket information, and marks it as active.
  */
 int add_session(int sockfd, struct sockaddr_in addr)
 {
@@ -74,7 +78,7 @@ int add_session(int sockfd, struct sockaddr_in addr)
             slot = i;
             sessions[i].sockfd = sockfd;
             sessions[i].addr = addr;
-            sessions[i].active = 1; // ✅ CRITICAL
+            sessions[i].active = 1;
             sessions[i].logged_in = 0;
             memset(sessions[i].username, 0, MAX_NAME);
             session_count++;
@@ -91,6 +95,9 @@ int add_session(int sockfd, struct sockaddr_in addr)
 
 /**
  * @brief Remove session
+ * - description
+ *   This function removes a session associated with the given socket descriptor.
+ *   It marks the session as inactive and clears its data.
  */
 void remove_session(int sockfd)
 {
@@ -110,6 +117,10 @@ void remove_session(int sockfd)
 
 /**
  * @brief Update session login status
+ * - description
+ *  This function updates the login status of a session identified by the
+ * given socket descriptor. It sets the logged_in flag and updates the username
+ * if provided.
  */
 void update_session_login(int sockfd, const char *username, int logged_in)
 {
@@ -134,10 +145,10 @@ void update_session_login(int sockfd, const char *username, int logged_in)
 }
 
 /**
- * @brief Thread handler for each client connection
- */
-/**
  * @brief Client handler thread
+ * - description
+ *   This function handles communication with a connected client. It manages the session,
+ *   processes commands according to the protocol, and ensures proper login/logout handling.
  */
 void *client_handler(void *arg)
 {
@@ -156,7 +167,7 @@ void *client_handler(void *arg)
            ntohs(client_addr.sin_port),
            connfd);
 
-    // ✅ Add session BEFORE handling protocol
+    // Add session before handling protocol
     int session_idx = add_session(connfd, client_addr);
     if (session_idx == -1)
     {
@@ -172,7 +183,7 @@ void *client_handler(void *arg)
     handle_protocol_with_session(connfd, users, user_count,
                                  sessions, MAX_SESSIONS, &session_mutex);
 
-    // ✅ Remove session AFTER client disconnects
+    // Remove session after client disconnects
     remove_session(connfd);
     close(connfd);
 
@@ -182,6 +193,10 @@ void *client_handler(void *arg)
 
 /**
  * @brief TCP Server Application with Multi-threading
+ * - description
+ *   This is the main function for the TCP server application. It initializes
+ *   the server, loads user accounts, and listens for incoming client connections.
+ *   For each client connection, it spawns a new thread to handle communication.
  */
 int main(int argc, char *argv[])
 {

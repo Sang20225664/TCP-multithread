@@ -2,7 +2,7 @@
 #define USER_H
 
 #define MAX_NAME 512
-#define MAX_USERS 11000 // Increased from 100 to support more accounts
+#define MAX_USERS 11000
 
 typedef struct
 {
